@@ -12,15 +12,29 @@ import {
   Settings
 } from "lucide-react";
 import { motion } from "motion/react";
+import { useEffect, useState } from "react";
+import { api, getToken } from "@/lib/api";
+import { Input } from "../components/ui/input";
 
 export function ProfilePage() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [user, setUser] = useState<{ id: string; email: string; name?: string } | null>(null);
+  const [stats, setStats] = useState<{ totalPoints?: number; totalCheckins?: number; rank?: number } | null>(null);
+
+  useEffect(() => {
+    if (!getToken()) return;
+    api.me().then(setUser).catch(() => {});
+    api.stats().then((s) => setStats({ totalCheckins: s.checkinCount })).catch(() => {});
+  }, []);
+
   const userStats = {
-    name: "环保达人",
-    signature: "低碳生活,从我做起 🌱",
+    name: user?.name || "环保达人",
+    signature: user ? user.email : "低碳生活,从我做起 🌱",
     avatar: "https://images.unsplash.com/photo-1579420593648-0deba81fd762?w=200",
-    totalPoints: 1580,
-    totalCheckins: 47,
-    rank: 5,
+    totalPoints: stats?.totalPoints ?? 1580,
+    totalCheckins: stats?.totalCheckins ?? 47,
+    rank: stats?.rank ?? 5,
   };
 
   const quickLinks = [
@@ -204,10 +218,42 @@ export function ProfilePage() {
         </div>
       </div>
 
+      {/* Login */}
+      {!user && (
+        <div className="px-6">
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-3">
+            <p className="text-sm text-gray-600">登录后可同步打卡与统计</p>
+            <Input placeholder="邮箱" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <Input placeholder="密码" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+            <motion.button
+              whileTap={{ scale: 0.98 }}
+              onClick={async () => {
+                try {
+                  const r = await api.login(email, password);
+                  setUser(r.user);
+                  const s = await api.stats();
+                  setStats({ totalCheckins: s.checkinCount });
+                } catch {}
+              }}
+              className="w-full bg-emerald-500 text-white py-3 rounded-xl"
+            >
+              登录
+            </motion.button>
+          </div>
+        </div>
+      )}
+
       {/* Logout Button */}
       <div className="px-6 pb-8">
         <motion.button
           whileTap={{ scale: 0.95 }}
+          onClick={() => {
+            try {
+              localStorage.removeItem("ditan_token");
+            } catch {}
+            setUser(null);
+            setStats(null);
+          }}
           className="w-full bg-white text-red-600 py-4 rounded-2xl shadow-sm border border-gray-100 flex items-center justify-center gap-2"
         >
           <LogOut className="w-5 h-5" />

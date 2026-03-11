@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import { Camera, Image as ImageIcon, X, Check } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
+import { api, getToken } from "@/lib/api";
 
 export function CheckinPage() {
   const navigate = useNavigate();
@@ -26,11 +27,32 @@ export function CheckinPage() {
     "正确进行垃圾分类",
   ];
 
-  const handleSubmit = () => {
-    setShowSuccess(true);
-    setTimeout(() => {
-      navigate("/");
-    }, 2000);
+  const typeMap: Record<string, string> = {
+    disposable: "reuse",
+    water: "save_energy",
+    transport: "green_travel",
+    recycle: "waste_sorting",
+    food: "clean_plate",
+    plant: "planting",
+  };
+
+  const handleSubmit = async () => {
+    if (!selectedType) return;
+    if (!getToken()) {
+      navigate("/profile");
+      return;
+    }
+    const backendType = typeMap[selectedType] || selectedType;
+    const modeVal = mode === "photo" ? "photo" : "text";
+    try {
+      await api.createCheckin(backendType, modeVal, description || undefined);
+      setShowSuccess(true);
+      setTimeout(() => {
+        navigate("/");
+      }, 2000);
+    } catch (e) {
+      console.error(e);
+    }
   };
 
   return (

@@ -4,7 +4,33 @@
   "version": "0.0.1",
   "type": "module",
   "scripts": {
-    "build": "pnpm -C apps/frontend build"
+    "build": "pnpm -C apps/frontend build",
+    "lint": "eslint \"apps/**/*.{ts,tsx,js,jsx}\"",
+    "lint:fix": "eslint \"apps/**/*.{ts,tsx,js,jsx}\" --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "pnpm -C apps/frontend typecheck",
+    "typecheck:backend": "pnpm -C apps/backend typecheck",
+    "dev:backend": "pnpm -C apps/backend dev",
+    "build:backend": "pnpm -C apps/backend build",
+    "prepare": "husky install",
+    "env:check": "node scripts/validate-env.mjs"
+  },
+  "devDependencies": {
+    "eslint": "9.7.0",
+    "@typescript-eslint/parser": "7.18.0",
+    "@typescript-eslint/eslint-plugin": "7.18.0",
+    "eslint-plugin-react": "7.34.1",
+    "eslint-plugin-react-hooks": "4.6.0",
+    "prettier": "3.2.5",
+    "husky": "9.0.11",
+    "lint-staged": "15.2.7",
+    "dotenv": "16.4.5",
+    "zod": "3.23.8"
+  },
+  "lint-staged": {
+    "**/*.{ts,tsx,js,jsx}": "eslint --fix",
+    "**/*.{css,md,json}": "prettier --write"
   },
   "pnpm": {
     "overrides": {
