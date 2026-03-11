@@ -1,0 +1,16 @@
+{
+  "name": "DiTan-monorepo",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "scripts": {
+    "build": "pnpm -C apps/frontend build"
+  },
+  "pnpm": {
+    "overrides": {
+      "vite": "6.3.5",
+      "@types/react": "18.3.11",
+      "@types/react-dom": "18.3.0"
+    }
+  }
+}

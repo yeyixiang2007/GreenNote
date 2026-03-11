@@ -1,0 +1,15 @@
+node_modules
+dist
+build
+out
+coverage
+.cache
+.eslintcache
+*.log
+.DS_Store
+Thumbs.db
+.env
+.env.*
+.pnpm
+.modules.yaml
+.pnpm-workspace-state-v1.json
