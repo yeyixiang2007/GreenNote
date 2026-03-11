@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { Camera, Image as ImageIcon, X, Check } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
@@ -14,6 +14,23 @@ export function CheckinPage() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const DEFAULT_IMAGE =
+    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1080' height='810' viewBox='0 0 1080 810'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23a7f3d0'/><stop offset='1' stop-color='%2306b6d4'/></linearGradient></defs><rect width='1080' height='810' fill='url(%23g)'/><circle cx='540' cy='405' r='220' fill='%23ffffff' opacity='0.15'/><circle cx='540' cy='405' r='140' fill='%23ffffff' opacity='0.18'/><g transform='translate(540,405)'><path d='M-20,-80 C-40,-20 -20,60 0,100 C20,60 40,-20 20,-80 Z' fill='%23ffffff' opacity='0.9'/><path d='M0,100 C-10,80 -40,40 -90,20 C-60,50 -30,80 0,100 Z' fill='%23ffffff' opacity='0.6'/></g></svg>";
+  const [previewUrl, setPreviewUrl] = useState<string>(DEFAULT_IMAGE);
+  const objectUrlRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (selectedFile) {
+      if (objectUrlRef.current) {
+        try { URL.revokeObjectURL(objectUrlRef.current); } catch { }
+      }
+      const u = URL.createObjectURL(selectedFile);
+      objectUrlRef.current = u;
+      setPreviewUrl(u);
+    } else {
+      setPreviewUrl(DEFAULT_IMAGE);
+    }
+  }, [selectedFile]);
 
   const actionTypes = [
     { id: "disposable", label: "减少一次性用品", icon: "🥤" },
@@ -149,7 +166,7 @@ export function CheckinPage() {
             >
               <div className="bg-gray-200 rounded-2xl aspect-[4/3] flex items-center justify-center mb-4 overflow-hidden">
                 <img
-                  src="https://images.unsplash.com/photo-1760281853653-040ffdc445a2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxiaWN5Y2xlJTIwZ3JlZW4lMjB0cmFuc3BvcnRhdGlvbnxlbnwxfHx8fDE3NzMyMTc5NjJ8MA&ixlib=rb-4.1.0&q=80&w=1080"
+                  src={previewUrl}
                   alt="Preview"
                   className="w-full h-full object-cover"
                 />
@@ -204,7 +221,19 @@ export function CheckinPage() {
                 {quickPhrases.map((phrase, index) => (
                   <button
                     key={index}
-                    onClick={() => setDescription(phrase)}
+                    onClick={() => {
+                      setDescription(phrase);
+                      setMode("text");
+                      const p = phrase.toLowerCase();
+                      let t: string | null = null;
+                      if (p.includes("饭盒") || p.includes("自带") || p.includes("一次性")) t = "disposable";
+                      else if (p.includes("空调") || p.includes("关灯") || p.includes("节约")) t = "water";
+                      else if (p.includes("骑") || p.includes("自行车") || p.includes("公交") || p.includes("地铁")) t = "transport";
+                      else if (p.includes("垃圾") || p.includes("分类") || p.includes("回收")) t = "recycle";
+                      else if (p.includes("光盘") || p.includes("不浪费") || p.includes("吃完")) t = "food";
+                      else if (p.includes("植树") || p.includes("种树") || p.includes("种绿") || p.includes("植物")) t = "plant";
+                      if (t) setSelectedType(t);
+                    }}
                     className="px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-lg text-sm border border-emerald-200"
                   >
                     {phrase}

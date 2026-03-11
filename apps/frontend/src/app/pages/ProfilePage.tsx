@@ -27,12 +27,19 @@ export function ProfilePage() {
   const [achCount, setAchCount] = useState<number>(0);
   const [editingName, setEditingName] = useState(false);
   const [tempName, setTempName] = useState("");
+  const [isAdmin, setIsAdmin] = useState<boolean>(false);
+  const hashHue = (s: string) => {
+    let h = 0;
+    for (let i = 0; i < s.length; i++) h = (h << 5) - h + s.charCodeAt(i);
+    return Math.abs(h) % 360;
+  };
 
   useEffect(() => {
     if (!getToken()) return;
     api.me().then(setUser).catch(() => { });
-    api.stats().then((s) => setStats({ totalCheckins: s.checkinCount })).catch(() => { });
+    api.stats().then((s) => setStats({ totalCheckins: s.checkinCount, totalPoints: s.totalPoints })).catch(() => { });
     api.getAchievements().then((a) => setAchCount((a?.achievements || []).filter((x: any) => x.unlocked).length)).catch(() => { });
+    api.adminMe().then((r: any) => setIsAdmin(!!r?.isAdmin)).catch(() => setIsAdmin(false));
   }, []);
 
   const quickLinks = [
@@ -119,7 +126,7 @@ export function ProfilePage() {
                   if ((r as any)?.token) setToken((r as any).token);
                   setUser(r.user);
                   const s = await api.stats();
-                  setStats({ totalCheckins: s.checkinCount });
+                  setStats({ totalCheckins: s.checkinCount, totalPoints: s.totalPoints });
                   navigate("/");
                 } catch { }
               }}
@@ -136,7 +143,7 @@ export function ProfilePage() {
                   const u = await api.me();
                   setUser(u);
                   const s = await api.stats();
-                  setStats({ totalCheckins: s.checkinCount });
+                  setStats({ totalCheckins: s.checkinCount, totalPoints: s.totalPoints });
                   navigate("/");
                 } catch { }
               }}
@@ -152,7 +159,17 @@ export function ProfilePage() {
         <div className="px-6 -mt-8">
           <div className="bg-white rounded-2xl p-6 shadow-lg border border-gray-100">
             <div className="flex items-center gap-4 mb-4">
-              <div className="w-20 h-20 rounded-full border-4 border-emerald-100 bg-gradient-to-br from-orange-400 to-amber-500 flex items-center justify-center">
+              <div
+                className="w-20 h-20 rounded-full border-4 border-emerald-100 flex items-center justify-center"
+                style={{
+                  background: (() => {
+                    const base = (user?.name || user?.email || "DT").toString();
+                    const hue = hashHue(base);
+                    const hue2 = (hue + 24) % 360;
+                    return `linear-gradient(135deg, hsl(${hue} 70% 60%), hsl(${hue2} 70% 52%))`;
+                  })(),
+                }}
+              >
                 <span className="text-white text-2xl font-semibold">
                   {(() => {
                     const base = (user?.name || user?.email || "DT").toString();
@@ -239,12 +256,20 @@ export function ProfilePage() {
         <div className="px-6 mt-6">
           <h2 className="text-sm text-gray-600 mb-3">快捷入口</h2>
           <div className="grid grid-cols-2 gap-3">
-            {quickLinks.map((link, index) => {
+            {(isAdmin ? [...quickLinks, {
+              icon: Shield,
+              label: "管理员面板",
+              count: "",
+              color: "text-red-600",
+              bgColor: "bg-red-100",
+              path: "/admin",
+            }] : quickLinks).map((link, index) => {
               const Icon = link.icon;
               return (
                 <motion.button
                   key={index}
                   whileTap={{ scale: 0.95 }}
+                  onClick={() => navigate(link.path)}
                   className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 flex flex-col items-center gap-3"
                 >
                   <div className={`w-12 h-12 ${link.bgColor} rounded-xl flex items-center justify-center`}>
@@ -296,8 +321,9 @@ export function ProfilePage() {
                 <motion.button
                   key={index}
                   whileTap={{ scale: 0.98 }}
+                  onClick={() => alert("功能开发中，敬请期待")}
                   className={`w-full flex items-center justify-between px-5 py-4 hover:bg-gray-50 transition-colors ${index !== settings.length - 1 ? "border-b border-gray-100" : ""
-                    }`}
+                    } opacity-60 cursor-not-allowed`}
                 >
                   <div className="flex items-center gap-3">
                     <Icon className={`w-5 h-5 ${setting.color}`} />

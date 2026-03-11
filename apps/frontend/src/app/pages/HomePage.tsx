@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { Camera, Leaf, Utensils, Lightbulb, Bike, Recycle, Trophy, Flame } from "lucide-react";
+import { Camera, Leaf, Utensils, Lightbulb, Bike, Recycle, Trophy, Flame, Award, Star } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import { api, getToken } from "@/lib/api";
@@ -7,12 +7,17 @@ import { api, getToken } from "@/lib/api";
 export function HomePage() {
   const [profile, setProfile] = useState<{ id: string; email: string; name?: string } | null>(null);
   const [records, setRecords] = useState<Array<{ id: string; type: string; mode: "photo" | "text"; createdAt: string; points: number }>>([]);
-  const [ach, setAch] = useState<{ total: number; achievements: Array<{ unlocked: boolean }> } | null>(null);
+  const [ach, setAch] = useState<{ total: number; achievements: Array<{ id: string; unlocked: boolean }> } | null>(null);
   const quickActions = [
     { icon: Utensils, label: "自带餐具", color: "bg-emerald-100 text-emerald-600" },
     { icon: Lightbulb, label: "关灯关水", color: "bg-blue-100 text-blue-600" },
     { icon: Bike, label: "绿色出行", color: "bg-green-100 text-green-600" },
   ];
+  const hashHue = (s: string) => {
+    let h = 0;
+    for (let i = 0; i < s.length; i++) h = (h << 5) - h + s.charCodeAt(i);
+    return Math.abs(h) % 360;
+  };
 
   useEffect(() => {
     if (!getToken()) return;
@@ -53,6 +58,17 @@ export function HomePage() {
   }, [records]);
 
   const unlockedCount = useMemo(() => (ach?.achievements || []).filter((a) => a.unlocked).length, [ach]);
+  const achievementIcons = useMemo(
+    () =>
+      (ach?.achievements || []).map((a: any) => ({
+        id: a.id,
+        unlocked: a.unlocked,
+        icon: a.id === "first" ? Star : a.id === "persistence7" ? Flame : a.id === "pro30" ? Trophy : Award,
+      })),
+    [ach]
+  );
+  const todayBadges = useMemo(() => achievementIcons.filter((b) => b.unlocked).slice(0, 2), [achievementIcons]);
+  const moreCount = Math.max(0, unlockedCount - todayBadges.length);
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-emerald-50 to-white">
@@ -60,7 +76,17 @@ export function HomePage() {
       <div className="bg-gradient-to-r from-emerald-400 to-teal-500 text-white px-6 pt-8 pb-12 rounded-b-3xl shadow-lg">
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-full border-2 border-white shadow-md bg-gradient-to-br from-orange-400 to-amber-500 flex items-center justify-center">
+            <div
+              className="w-12 h-12 rounded-full border-2 border-white shadow-md flex items-center justify-center"
+              style={{
+                background: (() => {
+                  const base = (profile?.name || profile?.email || "DT").toString();
+                  const hue = hashHue(base);
+                  const hue2 = (hue + 24) % 360;
+                  return `linear-gradient(135deg, hsl(${hue} 70% 60%), hsl(${hue2} 70% 52%))`;
+                })(),
+              }}
+            >
               <span className="text-white text-sm font-semibold">
                 {(() => {
                   const base = (profile?.name || profile?.email || "DT").toString();
@@ -137,15 +163,19 @@ export function HomePage() {
               <Trophy className="w-5 h-5 text-amber-500" />
             </div>
             <div className="flex gap-3">
-              <div className="w-16 h-16 bg-gradient-to-br from-amber-400 to-orange-500 rounded-xl flex items-center justify-center shadow-md">
-                <Leaf className="w-8 h-8 text-white" />
-              </div>
-              <div className="w-16 h-16 bg-gradient-to-br from-blue-400 to-cyan-500 rounded-xl flex items-center justify-center shadow-md">
-                <Recycle className="w-8 h-8 text-white" />
-              </div>
-              <div className="w-16 h-16 bg-gray-100 rounded-xl flex items-center justify-center border-2 border-dashed border-gray-300">
-                <span className="text-xs text-gray-400">+1</span>
-              </div>
+              {todayBadges.map((b, i) => {
+                const Icon = b.icon as any;
+                return (
+                  <div key={b.id + i} className="w-16 h-16 bg-gradient-to-br from-emerald-400 to-teal-500 rounded-xl flex items-center justify-center shadow-md">
+                    <Icon className="w-8 h-8 text-white" />
+                  </div>
+                );
+              })}
+              {moreCount > 0 && (
+                <div className="w-16 h-16 bg-gray-100 rounded-xl flex items-center justify-center border-2 border-dashed border-gray-300">
+                  <span className="text-base text-gray-400">...</span>
+                </div>
+              )}
             </div>
             <p className="text-sm text-gray-500 mt-3">完成{today.checkins}次打卡,获得{unlockedCount}个徽章</p>
           </motion.div>

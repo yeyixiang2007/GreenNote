@@ -9,7 +9,7 @@ class UpdateNameDto {
 
 @Controller('profile')
 export class ProfileController {
-  constructor(private prisma: PrismaService) {}
+  constructor(private prisma: PrismaService) { }
 
   @UseGuards(JwtAuthGuard)
   @Get()
@@ -26,10 +26,12 @@ export class ProfileController {
   @Get('stats')
   async stats(@Req() req: any) {
     const userId = req.user?.userId
-    const [count] = await Promise.all([
+    const [count, agg] = await Promise.all([
       this.prisma.checkin.count({ where: { userId } }),
+      this.prisma.checkin.aggregate({ where: { userId }, _sum: { points: true } }),
     ])
-    return { checkinCount: count }
+    const totalPoints = agg?._sum?.points ?? 0
+    return { checkinCount: count, totalPoints }
   }
 
   @UseGuards(JwtAuthGuard)

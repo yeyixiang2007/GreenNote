@@ -76,4 +76,26 @@ export const api = {
   async deleteRecord(id: string) {
     return request(`/records/${encodeURIComponent(id)}`, { method: 'DELETE' })
   },
+  async adminMe() {
+    return request('/admin/me')
+  },
+  async adminListUsers(q?: string) {
+    const qs = q ? `?q=${encodeURIComponent(q)}` : ''
+    return request(`/admin/users${qs}`)
+  },
+  async adminGetUserRecords(userId: string) {
+    return request(`/admin/users/${encodeURIComponent(userId)}/records`)
+  },
+  async adminUpdateUserName(userId: string, name: string) {
+    return request(`/admin/users/${encodeURIComponent(userId)}/name`, { method: 'PUT', body: JSON.stringify({ name }) })
+  },
+  async adminDeleteUser(userId: string) {
+    return request(`/admin/users/${encodeURIComponent(userId)}`, { method: 'DELETE' })
+  },
+  async adminUpdateRecord(id: string, data: { description?: string; imageKey?: string }) {
+    return request(`/admin/records/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(data) })
+  },
+  async adminDeleteRecord(id: string) {
+    return request(`/admin/records/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  },
 }

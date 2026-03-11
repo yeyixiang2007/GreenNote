@@ -6,6 +6,7 @@ import { AchievementsPage } from "./pages/AchievementsPage";
 import { RankingPage } from "./pages/RankingPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { Layout } from "./components/Layout";
+import { AdminPage } from "./pages/AdminPage";
 
 export const router = createBrowserRouter([
   {
@@ -18,6 +19,7 @@ export const router = createBrowserRouter([
       { path: "achievements", Component: AchievementsPage },
       { path: "ranking", Component: RankingPage },
       { path: "profile", Component: ProfilePage },
+      { path: "admin", Component: AdminPage },
     ],
   },
 ]);

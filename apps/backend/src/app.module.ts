@@ -9,9 +9,10 @@ import { UploadsModule } from './uploads/uploads.module'
 import { RecordsModule } from './records/records.module'
 import { AchievementsModule } from './achievements/achievements.module'
 import { RankingModule } from './ranking/ranking.module'
+import { AdminModule } from './admin/admin.module'
 
 @Module({
-  imports: [StorageModule, PrismaModule, AuthModule, ProfileModule, CheckinsModule, UploadsModule, RecordsModule, AchievementsModule, RankingModule],
+  imports: [StorageModule, PrismaModule, AuthModule, ProfileModule, CheckinsModule, UploadsModule, RecordsModule, AchievementsModule, RankingModule, AdminModule],
   controllers: [AppController],
   providers: [],
 })
