@@ -6,9 +6,12 @@ import { AuthModule } from './auth/auth.module'
 import { ProfileModule } from './profile/profile.module'
 import { CheckinsModule } from './checkins/checkins.module'
 import { UploadsModule } from './uploads/uploads.module'
+import { RecordsModule } from './records/records.module'
+import { AchievementsModule } from './achievements/achievements.module'
+import { RankingModule } from './ranking/ranking.module'
 
 @Module({
-  imports: [StorageModule, PrismaModule, AuthModule, ProfileModule, CheckinsModule, UploadsModule],
+  imports: [StorageModule, PrismaModule, AuthModule, ProfileModule, CheckinsModule, UploadsModule, RecordsModule, AchievementsModule, RankingModule],
   controllers: [AppController],
   providers: [],
 })

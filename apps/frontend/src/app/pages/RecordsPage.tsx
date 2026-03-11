@@ -1,68 +1,32 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Filter, ChevronRight, Edit2, Trash2, Camera, FileText } from "lucide-react";
 import { motion } from "motion/react";
+import { api, getToken } from "@/lib/api";
 
 export function RecordsPage() {
   const [filter, setFilter] = useState<"all" | "photo" | "text">("all");
-
-  const records = [
-    {
-      id: 1,
-      type: "绿色出行",
-      mode: "photo",
-      date: "2026-03-11",
-      time: "14:30",
-      points: 15,
-      image: "https://images.unsplash.com/photo-1760281853653-040ffdc445a2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxiaWN5Y2xlJTIwZ3JlZW4lMjB0cmFuc3BvcnRhdGlvbnxlbnwxfHx8fDE3NzMyMTc5NjJ8MA&ixlib=rb-4.1.0&q=80&w=1080",
-      description: "今天骑自行车上班",
-    },
-    {
-      id: 2,
-      type: "自带餐具",
-      mode: "text",
-      date: "2026-03-11",
-      time: "12:00",
-      points: 10,
-      description: "午餐使用自带饭盒,减少一次性餐具",
-    },
-    {
-      id: 3,
-      type: "垃圾分类",
-      mode: "photo",
-      date: "2026-03-10",
-      time: "18:45",
-      points: 10,
-      image: "https://images.unsplash.com/photo-1759868412016-8b7da190992a?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxyZWN5Y2xpbmclMjBzdXN0YWluYWJsZSUyMGxpdmluZ3xlbnwxfHx8fDE3NzMyMTc5NjJ8MA&ixlib=rb-4.1.0&q=80&w=1080",
-      description: "正确分类回收垃圾",
-    },
-    {
-      id: 4,
-      type: "节约用电",
-      mode: "text",
-      date: "2026-03-10",
-      time: "09:15",
-      points: 10,
-      description: "离开办公室时关闭空调和电灯",
-    },
-    {
-      id: 5,
-      type: "光盘行动",
-      mode: "photo",
-      date: "2026-03-09",
-      time: "12:30",
-      points: 10,
-      image: "https://images.unsplash.com/photo-1590073139156-861678ba66f5?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxlY28lMjBmcmllbmRseSUyMGdyZWVuJTIwbGVhZiUyMG5hdHVyZXxlbnwxfHx8fDE3NzMyMTc5NjF8MA&ixlib=rb-4.1.0&q=80&w=1080",
-      description: "今天的午餐全部吃完,没有浪费",
-    },
-  ];
-
-  const filteredRecords = records.filter((record) => {
-    if (filter === "all") return true;
-    return record.mode === filter;
-  });
+  const [records, setRecords] = useState<Array<{ id: string; type: string; mode: "photo" | "text"; createdAt: string; points: number; description?: string; imageKey?: string }>>([]);
+  const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (!getToken()) return;
+    api.getRecords(filter === "all" ? undefined : filter).then(async (list) => {
+      setRecords(list);
+      const urls: Record<string, string> = {};
+      for (const r of list) {
+        if (r.imageKey) {
+          try {
+            const u = await api.getUploadUrl(r.imageKey);
+            urls[r.id] = u.url;
+          } catch { }
+        }
+      }
+      setImageUrls(urls);
+    }).catch(() => {});
+  }, [filter]);
+  const filteredRecords = useMemo(() => records, [records]);
 
   const monthlyStats = {
-    total: records.length,
+    total: filteredRecords.length,
     carbon: 125, // kg
   };
 
@@ -147,15 +111,16 @@ export function RecordsPage() {
                     )}
                   </div>
                   <p className="text-sm text-gray-600">
-                    {record.date} {record.time}
+                    {new Date(record.createdAt).toLocaleString()}
                   </p>
                 </div>
                 <div className="text-emerald-600">+{record.points}</div>
               </div>
 
-              {record.image && (
+              {/* imageKey 预览 */}
+              {record.imageKey && imageUrls[record.id] && (
                 <img
-                  src={record.image}
+                  src={imageUrls[record.id]}
                   alt={record.type}
                   className="w-full h-40 object-cover rounded-xl mb-3"
                 />
@@ -164,11 +129,32 @@ export function RecordsPage() {
               <p className="text-gray-800 mb-3">{record.description}</p>
 
               <div className="flex gap-2 pt-3 border-t border-gray-100">
-                <button className="flex-1 flex items-center justify-center gap-2 py-2 text-gray-600 hover:text-emerald-600 transition-colors">
+                <button
+                  onClick={async () => {
+                    const next = prompt("请输入新的描述", record.description || "");
+                    if (next === null) return;
+                    try {
+                      await api.updateRecord(record.id, { description: next });
+                      const list = await api.getRecords(filter === "all" ? undefined : filter);
+                      setRecords(list);
+                    } catch (e) { alert("更新失败"); }
+                  }}
+                  className="flex-1 flex items-center justify-center gap-2 py-2 text-gray-600 hover:text-emerald-600 transition-colors"
+                >
                   <Edit2 className="w-4 h-4" />
                   <span className="text-sm">编辑</span>
                 </button>
-                <button className="flex-1 flex items-center justify-center gap-2 py-2 text-gray-600 hover:text-red-600 transition-colors">
+                <button
+                  onClick={async () => {
+                    if (!confirm("确认删除该记录？")) return;
+                    try {
+                      await api.deleteRecord(record.id);
+                      const list = await api.getRecords(filter === "all" ? undefined : filter);
+                      setRecords(list);
+                    } catch (e) { alert("删除失败"); }
+                  }}
+                  className="flex-1 flex items-center justify-center gap-2 py-2 text-gray-600 hover:text-red-600 transition-colors"
+                >
                   <Trash2 className="w-4 h-4" />
                   <span className="text-sm">删除</span>
                 </button>

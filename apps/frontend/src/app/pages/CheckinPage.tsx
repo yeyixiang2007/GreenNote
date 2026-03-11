@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { Camera, Image as ImageIcon, X, Check } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
@@ -10,6 +10,9 @@ export function CheckinPage() {
   const [mode, setMode] = useState<"photo" | "text">("photo");
   const [description, setDescription] = useState("");
   const [showSuccess, setShowSuccess] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const actionTypes = [
     { id: "disposable", label: "减少一次性用品", icon: "🥤" },
@@ -45,13 +48,35 @@ export function CheckinPage() {
     const backendType = typeMap[selectedType] || selectedType;
     const modeVal = mode === "photo" ? "photo" : "text";
     try {
-      await api.createCheckin(backendType, modeVal, description || undefined);
+      let imageKey: string | undefined;
+      if (modeVal === "photo" && selectedFile) {
+        const allowed = ["image/jpeg", "image/png", "image/gif"];
+        if (!allowed.includes(selectedFile.type)) {
+          alert("仅支持 JPEG/PNG/GIF 图片");
+          return;
+        }
+        if (selectedFile.size > 5 * 1024 * 1024) {
+          alert("图片大小不能超过 5MB");
+          return;
+        }
+        setUploading(true);
+        const sign = await api.signUpload(selectedFile.name, selectedFile.type || "application/octet-stream");
+        await fetch(sign.url, {
+          method: "PUT",
+          headers: { "Content-Type": selectedFile.type || "application/octet-stream" },
+          body: selectedFile,
+        });
+        imageKey = sign.key;
+      }
+      await api.createCheckin(backendType, modeVal, description || undefined, imageKey);
       setShowSuccess(true);
       setTimeout(() => {
         navigate("/");
       }, 2000);
     } catch (e) {
       console.error(e);
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -77,8 +102,8 @@ export function CheckinPage() {
               key={type.id}
               onClick={() => setSelectedType(type.id)}
               className={`flex-shrink-0 px-4 py-2 rounded-full border-2 transition-all ${selectedType === type.id
-                  ? "border-emerald-500 bg-emerald-50 text-emerald-700"
-                  : "border-gray-200 bg-white text-gray-700"
+                ? "border-emerald-500 bg-emerald-50 text-emerald-700"
+                : "border-gray-200 bg-white text-gray-700"
                 }`}
             >
               <span className="mr-1">{type.icon}</span>
@@ -132,11 +157,24 @@ export function CheckinPage() {
                   <Camera className="w-5 h-5" />
                   拍照
                 </button>
-                <button className="flex-1 bg-gray-100 text-gray-700 py-3 rounded-xl flex items-center justify-center gap-2">
+                <button
+                  onClick={() => fileInputRef.current?.click()}
+                  className="flex-1 bg-gray-100 text-gray-700 py-3 rounded-xl flex items-center justify-center gap-2"
+                >
                   <ImageIcon className="w-5 h-5" />
                   相册
                 </button>
               </div>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={(e) => {
+                  const f = e.target.files?.[0] || null;
+                  setSelectedFile(f);
+                }}
+              />
               <textarea
                 placeholder="添加简短描述..."
                 value={description}
@@ -182,8 +220,8 @@ export function CheckinPage() {
           onClick={handleSubmit}
           disabled={!selectedType}
           className={`w-full py-4 rounded-xl text-white transition-all ${selectedType
-              ? "bg-gradient-to-r from-emerald-500 to-teal-500 shadow-lg"
-              : "bg-gray-300"
+            ? "bg-gradient-to-r from-emerald-500 to-teal-500 shadow-lg"
+            : "bg-gray-300"
             }`}
         >
           提交打卡

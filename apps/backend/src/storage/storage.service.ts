@@ -39,4 +39,9 @@ export class StorageService implements OnModuleInit {
     const url = await this.client.presignedPutObject(this.bucket, key, 60 * 10)
     return url
   }
+
+  async presignGet(key: string) {
+    const url = await this.client.presignedGetObject(this.bucket, key, 60 * 10)
+    return url
+  }
 }

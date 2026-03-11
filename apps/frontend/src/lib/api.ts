@@ -6,14 +6,14 @@ export function setToken(t: string) {
   token = t
   try {
     localStorage.setItem('ditan_token', t)
-  } catch {}
+  } catch { }
 }
 
 export function getToken() {
   if (token) return token
   try {
     token = localStorage.getItem('ditan_token')
-  } catch {}
+  } catch { }
   return token
 }
 
@@ -51,5 +51,26 @@ export const api = {
   },
   async signUpload(filename: string, contentType: string) {
     return request('/uploads/sign', { method: 'POST', body: JSON.stringify({ filename, contentType }) })
+  },
+  async getRecords(mode?: 'photo' | 'text') {
+    const qs = mode ? `?mode=${encodeURIComponent(mode)}` : ''
+    return request(`/records${qs}`)
+  },
+  async getAchievements() {
+    return request('/achievements')
+  },
+  async getRanking(period: 'week' | 'month' | 'total' = 'total') {
+    const qs = `?period=${encodeURIComponent(period)}`
+    return request(`/ranking${qs}`)
+  },
+  async getUploadUrl(key: string) {
+    const qs = `?key=${encodeURIComponent(key)}`
+    return request(`/uploads/url${qs}`)
+  },
+  async updateRecord(id: string, data: { description?: string; imageKey?: string }) {
+    return request(`/records/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(data) })
+  },
+  async deleteRecord(id: string) {
+    return request(`/records/${encodeURIComponent(id)}`, { method: 'DELETE' })
   },
 }

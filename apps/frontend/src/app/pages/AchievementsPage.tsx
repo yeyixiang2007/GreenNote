@@ -1,90 +1,30 @@
 import { Trophy, Award, Star, Zap, Heart, Target, Crown, Flame, Lock, Share2 } from "lucide-react";
 import { motion } from "motion/react";
+import { useEffect, useMemo, useState } from "react";
+import { api, getToken } from "@/lib/api";
 
 export function AchievementsPage() {
-  const userLevel = {
-    title: "环保先锋",
-    current: 12,
-    total: 24,
-    percentage: 50,
-  };
-
-  const achievements = [
-    {
-      id: 1,
-      name: "初次尝试",
-      description: "完成第一次打卡",
-      icon: Star,
-      unlocked: true,
-      date: "2026-03-05",
-      color: "from-blue-400 to-cyan-500",
-    },
-    {
-      id: 2,
-      name: "坚持不懈",
-      description: "连续打卡7天",
-      icon: Flame,
-      unlocked: true,
-      date: "2026-03-11",
-      color: "from-orange-400 to-red-500",
-    },
-    {
-      id: 3,
-      name: "低碳达人",
-      description: "累计打卡30次",
-      icon: Trophy,
-      unlocked: true,
-      date: "2026-03-09",
-      color: "from-amber-400 to-yellow-500",
-    },
-    {
-      id: 4,
-      name: "环保卫士",
-      description: "累计减碳100kg",
-      icon: Award,
-      unlocked: true,
-      date: "2026-03-10",
-      color: "from-emerald-400 to-green-500",
-    },
-    {
-      id: 5,
-      name: "绿色出行王",
-      description: "绿色出行打卡20次",
-      icon: Zap,
-      unlocked: false,
-      requirement: "15/20",
-      color: "from-purple-400 to-pink-500",
-    },
-    {
-      id: 6,
-      name: "节约先锋",
-      description: "节约水电打卡15次",
-      icon: Heart,
-      unlocked: false,
-      requirement: "8/15",
-      color: "from-pink-400 to-rose-500",
-    },
-    {
-      id: 7,
-      name: "分类达人",
-      description: "垃圾分类打卡10次",
-      icon: Target,
-      unlocked: false,
-      requirement: "4/10",
-      color: "from-teal-400 to-cyan-500",
-    },
-    {
-      id: 8,
-      name: "传播使者",
-      description: "邀请5位好友加入",
-      icon: Crown,
-      unlocked: false,
-      requirement: "1/5",
-      color: "from-indigo-400 to-purple-500",
-    },
-  ];
-
-  const unlockedCount = achievements.filter((a) => a.unlocked).length;
+  const [ach, setAch] = useState<{ total: number; sumPoints: number; achievements: Array<{ id: string; name: string; description: string; unlocked: boolean; progress: string }> } | null>(null);
+  useEffect(() => {
+    if (!getToken()) return;
+    api.getAchievements().then(setAch).catch(() => {});
+  }, []);
+  const unlockedCount = useMemo(() => (ach?.achievements || []).filter((a) => a.unlocked).length, [ach]);
+  const userLevel = useMemo(() => {
+    const total = ach?.achievements?.length || 0;
+    const current = unlockedCount;
+    const percentage = total ? Math.round((current / total) * 100) : 0;
+    return { title: "环保先锋", current, total, percentage };
+  }, [ach, unlockedCount]);
+  const achievements = (ach?.achievements || []).map((a) => ({
+    id: a.id,
+    name: a.name,
+    description: a.description,
+    unlocked: a.unlocked,
+    requirement: a.progress,
+    icon: (a.id === "first" ? Star : a.id === "persistence7" ? Flame : a.id === "pro30" ? Trophy : Award),
+    color: a.unlocked ? "from-emerald-400 to-teal-500" : "from-gray-200 to-gray-300",
+  }));
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -168,7 +108,7 @@ export function AchievementsPage() {
                 {achievement.unlocked ? (
                   <div className="text-center">
                     <span className="inline-block px-2 py-0.5 bg-emerald-100 text-emerald-700 rounded-full text-xs">
-                      {achievement.date}
+                      已解锁
                     </span>
                   </div>
                 ) : (
