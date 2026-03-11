@@ -2,11 +2,44 @@ import { useEffect, useMemo, useState } from "react";
 import { Filter, ChevronRight, Edit2, Trash2, Camera, FileText } from "lucide-react";
 import { motion } from "motion/react";
 import { api, getToken } from "@/lib/api";
+import { useNavigate } from "react-router";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "../components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+  AlertDialogAction,
+} from "../components/ui/alert-dialog";
 
 export function RecordsPage() {
+  const navigate = useNavigate();
   const [filter, setFilter] = useState<"all" | "photo" | "text">("all");
   const [records, setRecords] = useState<Array<{ id: string; type: string; mode: "photo" | "text"; createdAt: string; points: number; description?: string; imageKey?: string }>>([]);
   const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const [detailId, setDetailId] = useState<string | null>(null);
+  const [editId, setEditId] = useState<string | null>(null);
+  const [editDesc, setEditDesc] = useState<string>("");
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const typeText: Record<string, string> = {
+    green_travel: "绿色出行",
+    reuse: "自带餐具",
+    waste_sorting: "垃圾分类",
+    clean_plate: "光盘行动",
+    save_energy: "节约水电",
+    planting: "植树种绿",
+  };
   useEffect(() => {
     if (!getToken()) return;
     api.getRecords(filter === "all" ? undefined : filter).then(async (list) => {
@@ -21,7 +54,7 @@ export function RecordsPage() {
         }
       }
       setImageUrls(urls);
-    }).catch(() => {});
+    }).catch(() => { });
   }, [filter]);
   const filteredRecords = useMemo(() => records, [records]);
 
@@ -57,8 +90,8 @@ export function RecordsPage() {
             <button
               onClick={() => setFilter("all")}
               className={`px-4 py-1.5 rounded-full text-sm transition-all ${filter === "all"
-                  ? "bg-emerald-500 text-white"
-                  : "bg-gray-100 text-gray-600"
+                ? "bg-emerald-500 text-white"
+                : "bg-gray-100 text-gray-600"
                 }`}
             >
               全部
@@ -66,8 +99,8 @@ export function RecordsPage() {
             <button
               onClick={() => setFilter("photo")}
               className={`px-4 py-1.5 rounded-full text-sm transition-all flex items-center gap-1 ${filter === "photo"
-                  ? "bg-emerald-500 text-white"
-                  : "bg-gray-100 text-gray-600"
+                ? "bg-emerald-500 text-white"
+                : "bg-gray-100 text-gray-600"
                 }`}
             >
               <Camera className="w-4 h-4" />
@@ -76,8 +109,8 @@ export function RecordsPage() {
             <button
               onClick={() => setFilter("text")}
               className={`px-4 py-1.5 rounded-full text-sm transition-all flex items-center gap-1 ${filter === "text"
-                  ? "bg-emerald-500 text-white"
-                  : "bg-gray-100 text-gray-600"
+                ? "bg-emerald-500 text-white"
+                : "bg-gray-100 text-gray-600"
                 }`}
             >
               <FileText className="w-4 h-4" />
@@ -102,10 +135,17 @@ export function RecordsPage() {
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
                     <span className="inline-block px-2 py-0.5 bg-emerald-100 text-emerald-700 rounded text-xs">
-                      {record.type}
+                      {typeText[record.type] || record.type}
                     </span>
                     {record.mode === "photo" ? (
-                      <Camera className="w-4 h-4 text-gray-400" />
+                      <button
+                        onClick={() => {
+                          if (record.imageKey && imageUrls[record.id]) setPreviewId(record.id);
+                        }}
+                        title="预览图片"
+                      >
+                        <Camera className="w-4 h-4 text-gray-400" />
+                      </button>
                     ) : (
                       <FileText className="w-4 h-4 text-gray-400" />
                     )}
@@ -122,7 +162,8 @@ export function RecordsPage() {
                 <img
                   src={imageUrls[record.id]}
                   alt={record.type}
-                  className="w-full h-40 object-cover rounded-xl mb-3"
+                  className="w-full h-40 object-cover rounded-xl mb-3 cursor-pointer"
+                  onClick={() => setPreviewId(record.id)}
                 />
               )}
 
@@ -130,14 +171,9 @@ export function RecordsPage() {
 
               <div className="flex gap-2 pt-3 border-t border-gray-100">
                 <button
-                  onClick={async () => {
-                    const next = prompt("请输入新的描述", record.description || "");
-                    if (next === null) return;
-                    try {
-                      await api.updateRecord(record.id, { description: next });
-                      const list = await api.getRecords(filter === "all" ? undefined : filter);
-                      setRecords(list);
-                    } catch (e) { alert("更新失败"); }
+                  onClick={() => {
+                    setEditId(record.id);
+                    setEditDesc(record.description || "");
                   }}
                   className="flex-1 flex items-center justify-center gap-2 py-2 text-gray-600 hover:text-emerald-600 transition-colors"
                 >
@@ -145,20 +181,16 @@ export function RecordsPage() {
                   <span className="text-sm">编辑</span>
                 </button>
                 <button
-                  onClick={async () => {
-                    if (!confirm("确认删除该记录？")) return;
-                    try {
-                      await api.deleteRecord(record.id);
-                      const list = await api.getRecords(filter === "all" ? undefined : filter);
-                      setRecords(list);
-                    } catch (e) { alert("删除失败"); }
-                  }}
+                  onClick={() => setDeleteId(record.id)}
                   className="flex-1 flex items-center justify-center gap-2 py-2 text-gray-600 hover:text-red-600 transition-colors"
                 >
                   <Trash2 className="w-4 h-4" />
                   <span className="text-sm">删除</span>
                 </button>
-                <button className="flex-1 flex items-center justify-center gap-2 py-2 text-gray-600 hover:text-emerald-600 transition-colors">
+                <button
+                  onClick={() => setDetailId(record.id)}
+                  className="flex-1 flex items-center justify-center gap-2 py-2 text-gray-600 hover:text-emerald-600 transition-colors"
+                >
                   <span className="text-sm">详情</span>
                   <ChevronRight className="w-4 h-4" />
                 </button>
@@ -175,11 +207,136 @@ export function RecordsPage() {
             <FileText className="w-12 h-12 text-gray-400" />
           </div>
           <p className="text-gray-500 mb-4">暂无打卡记录</p>
-          <button className="px-6 py-2 bg-emerald-500 text-white rounded-full">
+          <button
+            onClick={() => {
+              if (!getToken()) {
+                navigate("/profile");
+              } else {
+                navigate("/checkin");
+              }
+            }}
+            className="px-6 py-2 bg-emerald-500 text-white rounded-full"
+          >
             去打卡
           </button>
         </div>
       )}
+
+      <Dialog open={!!previewId} onOpenChange={(v) => !v && setPreviewId(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>图片预览</DialogTitle>
+            <DialogDescription></DialogDescription>
+          </DialogHeader>
+          {previewId && imageUrls[previewId] && (
+            <img
+              src={imageUrls[previewId]}
+              alt="预览"
+              className="w-full max-h-[60vh] object-contain rounded-lg"
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!detailId} onOpenChange={(v) => !v && setDetailId(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>记录详情</DialogTitle>
+            <DialogDescription></DialogDescription>
+          </DialogHeader>
+          {detailId && (
+            <div className="space-y-3">
+              {(() => {
+                const r = records.find((x) => x.id === detailId);
+                if (!r) return null;
+                return (
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="px-2 py-0.5 bg-emerald-100 text-emerald-700 rounded text-xs">
+                        {typeText[r.type] || r.type}
+                      </span>
+                      <span className="text-emerald-600">+{r.points}</span>
+                    </div>
+                    <p className="text-sm text-gray-600">
+                      {new Date(r.createdAt).toLocaleString()}
+                    </p>
+                    {r.imageKey && imageUrls[r.id] && (
+                      <img
+                        src={imageUrls[r.id]}
+                        alt="预览"
+                        className="w-full max-h-[50vh] object-contain rounded-lg"
+                      />
+                    )}
+                    <p className="text-gray-800">{r.description}</p>
+                  </div>
+                );
+              })()}
+            </div>
+          )}
+          <DialogFooter></DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!editId} onOpenChange={(v) => !v && setEditId(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>编辑记录</DialogTitle>
+            <DialogDescription></DialogDescription>
+          </DialogHeader>
+          <textarea
+            value={editDesc}
+            onChange={(e) => setEditDesc(e.target.value)}
+            rows={5}
+            className="w-full border border-gray-300 rounded-md p-3"
+            placeholder="请输入描述"
+          />
+          <DialogFooter>
+            <button
+              onClick={async () => {
+                if (!editId) return;
+                try {
+                  await api.updateRecord(editId, { description: editDesc || undefined });
+                  const list = await api.getRecords(filter === "all" ? undefined : filter);
+                  setRecords(list);
+                  setEditId(null);
+                } catch {
+                  alert("更新失败");
+                }
+              }}
+              className="px-4 py-2 bg-emerald-500 text-white rounded-md"
+            >
+              保存
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={!!deleteId} onOpenChange={(v) => !v && setDeleteId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>确认删除该记录？</AlertDialogTitle>
+            <AlertDialogDescription>此操作不可撤销</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setDeleteId(null)}>取消</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={async () => {
+                if (!deleteId) return;
+                try {
+                  await api.deleteRecord(deleteId);
+                  const list = await api.getRecords(filter === "all" ? undefined : filter);
+                  setRecords(list);
+                  setDeleteId(null);
+                } catch {
+                  alert("删除失败");
+                }
+              }}
+            >
+              删除
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

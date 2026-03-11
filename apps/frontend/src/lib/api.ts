@@ -46,6 +46,9 @@ export const api = {
   async stats() {
     return request('/profile/stats')
   },
+  async updateProfileName(name: string) {
+    return request('/profile/name', { method: 'PUT', body: JSON.stringify({ name }) })
+  },
   async createCheckin(type: string, mode: 'photo' | 'text', description?: string, imageKey?: string) {
     return request('/checkins', { method: 'POST', body: JSON.stringify({ type, mode, description, imageKey }) })
   },

@@ -10,6 +10,7 @@ export function CheckinPage() {
   const [mode, setMode] = useState<"photo" | "text">("photo");
   const [description, setDescription] = useState("");
   const [showSuccess, setShowSuccess] = useState(false);
+  const [awardedPoints, setAwardedPoints] = useState<number | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -68,7 +69,8 @@ export function CheckinPage() {
         });
         imageKey = sign.key;
       }
-      await api.createCheckin(backendType, modeVal, description || undefined, imageKey);
+      const res = await api.createCheckin(backendType, modeVal, description || undefined, imageKey);
+      setAwardedPoints((res as any)?.points ?? 0);
       setShowSuccess(true);
       setTimeout(() => {
         navigate("/");
@@ -247,7 +249,7 @@ export function CheckinPage() {
                 <Check className="w-10 h-10 text-white" />
               </div>
               <h3 className="text-xl text-gray-800 mb-2">打卡成功!</h3>
-              <p className="text-emerald-600 text-lg mb-1">+15 积分</p>
+              <p className="text-emerald-600 text-lg mb-1">+{awardedPoints ?? 0} 积分</p>
               <p className="text-sm text-gray-500">继续坚持,为地球出一份力</p>
             </motion.div>
           </motion.div>

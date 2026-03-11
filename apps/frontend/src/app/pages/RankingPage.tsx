@@ -10,11 +10,16 @@ export function RankingPage() {
   const [rankings, setRankings] = useState<Array<{ rank: number; name: string; points: number }>>([]);
   useEffect(() => {
     api.getRanking(period).then((res) => {
-      const list = (res?.ranking || []).map((r: any) => ({
-        rank: r.rank,
-        name: r.name || r.email || "用户",
-        points: r.points || 0,
-      }))
+      const list = (res?.ranking || []).map((r: any) => {
+        const raw = (r?.name ?? "").toString().trim();
+        const name =
+          raw && !/^\?+$/.test(raw) ? raw : (r?.email || "用户");
+        return {
+          rank: r?.rank ?? 0,
+          name,
+          points: r?.points ?? 0,
+        };
+      });
       setRankings(list)
     }).catch(() => { })
   }, [period])

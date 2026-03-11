@@ -1,6 +1,11 @@
-import { Controller, Get, Req, UseGuards } from '@nestjs/common'
+import { Body, Controller, Get, Put, Req, UseGuards } from '@nestjs/common'
 import { PrismaService } from '../prisma/prisma.service'
 import { JwtAuthGuard } from '../auth/jwt.guard'
+import { IsString } from 'class-validator'
+
+class UpdateNameDto {
+  @IsString() name!: string
+}
 
 @Controller('profile')
 export class ProfileController {
@@ -25,5 +30,17 @@ export class ProfileController {
       this.prisma.checkin.count({ where: { userId } }),
     ])
     return { checkinCount: count }
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Put('name')
+  async updateName(@Req() req: any, @Body() dto: UpdateNameDto) {
+    const userId = req.user?.userId
+    const user = await this.prisma.user.update({
+      where: { id: userId },
+      data: { name: dto.name },
+      select: { id: true, email: true, name: true },
+    })
+    return user
   }
 }

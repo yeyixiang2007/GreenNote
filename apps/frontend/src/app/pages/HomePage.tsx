@@ -1,19 +1,58 @@
 import { Link } from "react-router";
 import { Camera, Leaf, Utensils, Lightbulb, Bike, Recycle, Trophy, Flame } from "lucide-react";
 import { motion } from "motion/react";
+import { useEffect, useMemo, useState } from "react";
+import { api, getToken } from "@/lib/api";
 
 export function HomePage() {
+  const [profile, setProfile] = useState<{ id: string; email: string; name?: string } | null>(null);
+  const [records, setRecords] = useState<Array<{ id: string; type: string; mode: "photo" | "text"; createdAt: string; points: number }>>([]);
+  const [ach, setAch] = useState<{ total: number; achievements: Array<{ unlocked: boolean }> } | null>(null);
   const quickActions = [
     { icon: Utensils, label: "自带餐具", color: "bg-emerald-100 text-emerald-600" },
     { icon: Lightbulb, label: "关灯关水", color: "bg-blue-100 text-blue-600" },
     { icon: Bike, label: "绿色出行", color: "bg-green-100 text-green-600" },
   ];
 
-  const todayStats = {
-    checkins: 3,
-    points: 45,
-    streak: 7,
-  };
+  useEffect(() => {
+    if (!getToken()) return;
+    api.me().then(setProfile).catch(() => { });
+    api.getRecords().then(setRecords).catch(() => { });
+    api.getAchievements().then(setAch).catch(() => { });
+  }, []);
+
+  const recent = useMemo(() => records.slice(0, 3), [records]);
+  const today = useMemo(() => {
+    const d = new Date();
+    const dayKey = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+    let count = 0;
+    let points = 0;
+    for (const r of records) {
+      const t = new Date(r.createdAt);
+      const k = `${t.getFullYear()}-${t.getMonth()}-${t.getDate()}`;
+      if (k === dayKey) {
+        count += 1;
+        points += r.points || 0;
+      }
+    }
+    const byDay = new Set<string>();
+    const sorted = [...records].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    for (const r of sorted) {
+      const t = new Date(r.createdAt);
+      byDay.add(`${t.getFullYear()}-${t.getMonth()}-${t.getDate()}`);
+    }
+    let streak = 0;
+    for (let i = 0; i < 365; i++) {
+      const t = new Date();
+      t.setDate(t.getDate() - i);
+      const k = `${t.getFullYear()}-${t.getMonth()}-${t.getDate()}`;
+      if (byDay.has(k)) streak += 1;
+      else break;
+    }
+    return { checkins: count, points, streak };
+  }, [records]);
+
+  const unlockedCount = useMemo(() => (ach?.achievements || []).filter((a) => a.unlocked).length, [ach]);
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-emerald-50 to-white">
@@ -21,20 +60,24 @@ export function HomePage() {
       <div className="bg-gradient-to-r from-emerald-400 to-teal-500 text-white px-6 pt-8 pb-12 rounded-b-3xl shadow-lg">
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
-            <img
-              src="https://images.unsplash.com/photo-1579420593648-0deba81fd762?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxhc2lhbiUyMHBlcnNvbiUyMHBvcnRyYWl0JTIwaGFwcHl8ZW58MXx8fHwxNzczMjE3OTYyfDA&ixlib=rb-4.1.0&q=80&w=1080"
-              alt="User Avatar"
-              className="w-12 h-12 rounded-full object-cover border-2 border-white shadow-md"
-            />
+            <div className="w-12 h-12 rounded-full border-2 border-white shadow-md bg-gradient-to-br from-orange-400 to-amber-500 flex items-center justify-center">
+              <span className="text-white text-sm font-semibold">
+                {(() => {
+                  const base = (profile?.name || profile?.email || "DT").toString();
+                  const letters = base.replace(/[^a-zA-Z0-9\u4e00-\u9fa5]/g, "").slice(0, 2).toUpperCase();
+                  return letters || "DT";
+                })()}
+              </span>
+            </div>
             <div>
-              <h1 className="text-lg">早安,环保达人</h1>
+              <h1 className="text-lg">{profile?.name || profile?.email || "未登录"}</h1>
               <p className="text-sm text-emerald-100">让我们一起守护地球</p>
             </div>
           </div>
           <div className="text-right">
             <div className="flex items-center gap-1 justify-end">
               <Flame className="w-5 h-5" />
-              <span className="text-xl">{todayStats.streak}</span>
+              <span className="text-xl">{today.streak}</span>
             </div>
             <p className="text-xs text-emerald-100">连续天数</p>
           </div>
@@ -42,11 +85,11 @@ export function HomePage() {
 
         <div className="grid grid-cols-2 gap-4 mt-4">
           <div className="bg-white/20 backdrop-blur-sm rounded-2xl p-4">
-            <p className="text-2xl">{todayStats.points}</p>
+            <p className="text-2xl">{today.points}</p>
             <p className="text-sm text-emerald-100">今日积分</p>
           </div>
           <div className="bg-white/20 backdrop-blur-sm rounded-2xl p-4">
-            <p className="text-2xl">{todayStats.checkins}</p>
+            <p className="text-2xl">{today.checkins}</p>
             <p className="text-sm text-emerald-100">今日打卡</p>
           </div>
         </div>
@@ -104,7 +147,7 @@ export function HomePage() {
                 <span className="text-xs text-gray-400">+1</span>
               </div>
             </div>
-            <p className="text-sm text-gray-500 mt-3">完成3次打卡,获得2个徽章</p>
+            <p className="text-sm text-gray-500 mt-3">完成{today.checkins}次打卡,获得{unlockedCount}个徽章</p>
           </motion.div>
         </Link>
       </div>
@@ -113,14 +156,22 @@ export function HomePage() {
       <div className="px-6 mt-6 pb-6">
         <h2 className="text-lg text-gray-800 mb-3">最近动态</h2>
         <div className="space-y-3">
-          {[
-            { action: "绿色出行", time: "2小时前", points: 15, icon: Bike },
-            { action: "自带餐具", time: "5小时前", points: 10, icon: Utensils },
-          ].map((activity, index) => {
-            const Icon = activity.icon;
+          {recent.map((r, index) => {
+            const map: Record<string, { text: string; icon: any }> = {
+              green_travel: { text: "绿色出行", icon: Bike },
+              reuse: { text: "自带餐具", icon: Utensils },
+              waste_sorting: { text: "垃圾分类", icon: Recycle },
+              clean_plate: { text: "光盘行动", icon: Utensils },
+              save_energy: { text: "节约水电", icon: Lightbulb },
+              planting: { text: "植树种绿", icon: Leaf },
+            };
+            const conf = map[r.type] || { text: r.type, icon: Leaf };
+            const Icon = conf.icon;
+            const dt = new Date(r.createdAt);
+            const time = dt.toLocaleString();
             return (
               <motion.div
-                key={index}
+                key={r.id}
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: index * 0.1 }}
@@ -131,11 +182,11 @@ export function HomePage() {
                     <Icon className="w-5 h-5 text-emerald-600" />
                   </div>
                   <div>
-                    <p className="text-gray-800">{activity.action}</p>
-                    <p className="text-xs text-gray-500">{activity.time}</p>
+                    <p className="text-gray-800">{conf.text}</p>
+                    <p className="text-xs text-gray-500">{time}</p>
                   </div>
                 </div>
-                <div className="text-emerald-600">+{activity.points}</div>
+                <div className="text-emerald-600">+{r.points}</div>
               </motion.div>
             );
           })}
