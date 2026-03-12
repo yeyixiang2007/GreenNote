@@ -37,6 +37,7 @@ export function RecordsPage() {
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>("");
+  const [carbonPerPointKg, setCarbonPerPointKg] = useState<number>(1);
   const typeText: Record<string, string> = {
     green_travel: "绿色出行",
     reuse: "自带餐具",
@@ -54,6 +55,10 @@ export function RecordsPage() {
         setRecords(list);
       })
       .catch(() => { });
+    api.stats().then((s: any) => {
+      const v = typeof s?.carbonPerPointKg === "number" ? s.carbonPerPointKg : parseFloat(String(s?.carbonPerPointKg || "1"));
+      if (!isNaN(v) && v > 0) setCarbonPerPointKg(v);
+    }).catch(() => { });
   }, [filter]);
   const filteredRecords = useMemo(() => records, [records]);
 
@@ -78,10 +83,22 @@ export function RecordsPage() {
     });
   }, [filteredRecords, visibleCount]);
 
-  const monthlyStats = {
-    total: filteredRecords.length,
-    carbon: 125, // kg
-  };
+  const monthlyStats = useMemo(() => {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = now.getMonth();
+    let total = 0;
+    let points = 0;
+    for (const r of filteredRecords) {
+      const t = new Date(r.createdAt);
+      if (t.getFullYear() === y && t.getMonth() === m) {
+        total += 1;
+        points += r.points || 0;
+      }
+    }
+    const carbon = Math.round((points * carbonPerPointKg + Number.EPSILON) * 100) / 100;
+    return { total, carbon };
+  }, [filteredRecords, carbonPerPointKg]);
 
   return (
     <div className="min-h-screen bg-gray-50">

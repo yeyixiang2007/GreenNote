@@ -2,11 +2,11 @@ version: "3.9"
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: ditan-postgres
+    container_name: greennote-postgres
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-user}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
-      POSTGRES_DB: ${POSTGRES_DB:-ditan}
+      POSTGRES_DB: ${POSTGRES_DB:-greennote}
     ports:
       - "5432:5432"
     volumes:
@@ -19,7 +19,7 @@ services:
 
   minio:
     image: minio/minio:latest
-    container_name: ditan-minio
+    container_name: greennote-minio
     environment:
       MINIO_ROOT_USER: ${STORAGE_ACCESS_KEY:-minio}
       MINIO_ROOT_PASSWORD: ${STORAGE_SECRET_KEY:-minio123}
@@ -39,13 +39,13 @@ services:
     build:
       context: .
       dockerfile: apps/backend/Dockerfile
-    container_name: ditan-backend
+    container_name: greennote-backend
     environment:
       NODE_ENV: production
-      DATABASE_URL: ${DATABASE_URL:-postgresql://user:password@postgres:5432/ditan?schema=public}
+      DATABASE_URL: ${DATABASE_URL:-postgresql://user:password@postgres:5432/greennote?schema=public}
       JWT_SECRET: ${JWT_SECRET:-changemechangemechangemechangeme}
       STORAGE_ENDPOINT: http://minio:9000
-      STORAGE_BUCKET: ${STORAGE_BUCKET:-ditan}
+      STORAGE_BUCKET: ${STORAGE_BUCKET:-greennote}
       STORAGE_ACCESS_KEY: ${STORAGE_ACCESS_KEY:-minio}
       STORAGE_SECRET_KEY: ${STORAGE_SECRET_KEY:-minio123}
       STORAGE_AUTO_INIT: "true"

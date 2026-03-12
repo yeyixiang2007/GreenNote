@@ -1,4 +1,4 @@
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { Camera, Leaf, Utensils, Lightbulb, Bike, Recycle, Trophy, Flame, Award, Star } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
@@ -8,10 +8,12 @@ export function HomePage() {
   const [profile, setProfile] = useState<{ id: string; email: string; name?: string } | null>(null);
   const [records, setRecords] = useState<Array<{ id: string; type: string; mode: "photo" | "text"; createdAt: string; points: number }>>([]);
   const [ach, setAch] = useState<{ total: number; achievements: Array<{ id: string; unlocked: boolean }> } | null>(null);
+  const navigate = useNavigate();
+  const [quickLoading, setQuickLoading] = useState<number | null>(null);
   const quickActions = [
-    { icon: Utensils, label: "自带餐具", color: "bg-emerald-100 text-emerald-600" },
-    { icon: Lightbulb, label: "关灯关水", color: "bg-blue-100 text-blue-600" },
-    { icon: Bike, label: "绿色出行", color: "bg-green-100 text-green-600" },
+    { icon: Utensils, label: "自带餐具", color: "bg-emerald-100 text-emerald-600", type: "reuse" },
+    { icon: Lightbulb, label: "关灯关水", color: "bg-blue-100 text-blue-600", type: "save_energy" },
+    { icon: Bike, label: "绿色出行", color: "bg-green-100 text-green-600", type: "green_travel" },
   ];
   const hashHue = (s: string) => {
     let h = 0;
@@ -25,6 +27,21 @@ export function HomePage() {
     api.getRecords().then(setRecords).catch(() => { });
     api.getAchievements().then(setAch).catch(() => { });
   }, []);
+
+  const handleQuick = async (type: string, label: string, index: number) => {
+    if (!getToken()) {
+      navigate("/checkin");
+      return;
+    }
+    setQuickLoading(index);
+    try {
+      const r: any = await api.createCheckin(type, "text", label);
+      const item = { id: r.id, type: r.type, mode: r.mode, createdAt: r.createdAt, points: r.points };
+      setRecords((prev) => [item, ...prev]);
+      api.getAchievements().then(setAch).catch(() => { });
+    } catch { }
+    setQuickLoading(null);
+  };
 
   const recent = useMemo(() => records.slice(0, 3), [records]);
   const today = useMemo(() => {
@@ -141,7 +158,9 @@ export function HomePage() {
               <motion.button
                 key={index}
                 whileTap={{ scale: 0.95 }}
-                className={`flex-1 ${action.color} rounded-xl py-3 px-2 flex flex-col items-center gap-1 shadow-sm`}
+                onClick={() => handleQuick((action as any).type, action.label, index)}
+                disabled={quickLoading === index}
+                className={`flex-1 ${action.color} rounded-xl py-3 px-2 flex flex-col items-center gap-1 shadow-sm ${quickLoading === index ? "opacity-60" : ""}`}
               >
                 <Icon className="w-5 h-5" />
                 <span className="text-xs">{action.label}</span>

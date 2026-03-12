@@ -5,7 +5,7 @@ import * as argon2 from 'argon2'
 const prisma = new PrismaClient()
 
 async function main() {
-  const email = 'demo@ditan.local'
+  const email = 'demo@greennote.local'
   const passwordHash = await argon2.hash('Password123!')
   const user = await prisma.user.upsert({
     where: { email },

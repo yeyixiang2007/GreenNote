@@ -1,10 +1,10 @@
 import { Body, Controller, Get, Put, Req, UseGuards } from '@nestjs/common'
 import { PrismaService } from '../prisma/prisma.service'
 import { JwtAuthGuard } from '../auth/jwt.guard'
-import { IsString } from 'class-validator'
+import { IsString, MaxLength } from 'class-validator'
 
 class UpdateNameDto {
-  @IsString() name!: string
+  @IsString() @MaxLength(20) name!: string
 }
 
 @Controller('profile')
@@ -31,7 +31,9 @@ export class ProfileController {
       this.prisma.checkin.aggregate({ where: { userId }, _sum: { points: true } }),
     ])
     const totalPoints = agg?._sum?.points ?? 0
-    return { checkinCount: count, totalPoints }
+    const carbonPerPointKg = parseFloat(process.env.CARBON_PER_POINT_KG || '1')
+    const totalCarbonKg = Math.round((totalPoints * carbonPerPointKg + Number.EPSILON) * 100) / 100
+    return { checkinCount: count, totalPoints, totalCarbonKg, carbonPerPointKg }
   }
 
   @UseGuards(JwtAuthGuard)

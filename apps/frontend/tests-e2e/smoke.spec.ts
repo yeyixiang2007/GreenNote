@@ -3,5 +3,5 @@ import { test, expect } from '@playwright/test'
 test('home page renders', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('body')).toBeVisible()
-  await expect(page).toHaveTitle(/DiTan/)
+  await expect(page).toHaveTitle(/GreenNote/)
 })

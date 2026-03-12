@@ -5,14 +5,14 @@ let token: string | null = null
 export function setToken(t: string) {
   token = t
   try {
-    localStorage.setItem('ditan_token', t)
+    localStorage.setItem('greennote_token', t)
   } catch { }
 }
 
 export function getToken() {
   if (token) return token
   try {
-    token = localStorage.getItem('ditan_token')
+    token = localStorage.getItem('greennote_token')
   } catch { }
   return token
 }

@@ -13,7 +13,7 @@ export class StorageService implements OnModuleInit {
     const port = Number(url.port || (useSSL ? 443 : 80))
     const accessKey = process.env.STORAGE_ACCESS_KEY || ''
     const secretKey = process.env.STORAGE_SECRET_KEY || ''
-    this.bucket = process.env.STORAGE_BUCKET || 'ditan'
+    this.bucket = process.env.STORAGE_BUCKET || 'greennote'
     this.client = new Client({
       endPoint: url.hostname,
       port,

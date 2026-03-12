@@ -3,7 +3,8 @@ import { useNavigate } from "react-router";
 import { api } from "@/lib/api";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "../components/ui/dialog";
 import { Input } from "../components/ui/input";
-import { Edit2, Trash2, ChevronRight, Shield } from "lucide-react";
+import { Edit2, Trash2, ChevronRight, Shield, Check, X } from "lucide-react";
+import { motion } from "motion/react";
 
 type AdminUser = { id: string; email: string; name: string | null; createdAt: string; totalCheckins: number; totalPoints: number };
 type AdminRecord = { id: string; type: string; mode: "photo" | "text"; createdAt: string; points: number; description?: string; imageKey?: string };
@@ -57,37 +58,51 @@ export function AdminPage() {
       </div>
 
       <div className="px-6 py-4">
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4">
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ type: "spring", stiffness: 320, damping: 24 }}
+          className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4"
+        >
           <div className="flex items-center gap-2 mb-3">
             <Input placeholder="搜索用户（邮箱/昵称）" value={query} onChange={(e) => setQuery(e.target.value)} />
           </div>
           <div className="space-y-2">
             {filteredUsers.map((u) => (
-              <div key={u.id} className="flex items-center justify-between rounded-xl border border-gray-200 p-3">
-                <div>
-                  <p className="text-sm text-gray-800">{u.name || u.email}</p>
-                  <p className="text-xs text-gray-500">{u.email}</p>
+              <motion.div
+                key={u.id}
+                whileHover={{ scale: 1.01 }}
+                whileTap={{ scale: 0.99 }}
+                className="flex items-center justify-between rounded-xl border border-gray-200 p-3 bg-white"
+              >
+                <div className="min-w-0">
+                  <p className="text-sm text-gray-800 truncate">{u.name || u.email}</p>
+                  <p className="text-xs text-gray-500 truncate">{u.email}</p>
                   <p className="text-xs text-gray-500 mt-1">打卡 {u.totalCheckins} · 积分 {u.totalPoints}</p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 w-full md:w-auto justify-end flex-wrap">
                   <button
                     onClick={() => {
                       setSelectedUser(u);
                       setEditUserName(u.name || "");
                       api.adminGetUserRecords(u.id).then(setRecords).catch(() => setRecords([]));
                     }}
-                    className="px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-md border border-emerald-200 flex items-center gap-1"
+                    className="w-9 h-9 bg-emerald-50 text-emerald-700 rounded-md border border-emerald-200 flex items-center justify-center"
+                    aria-label="查看记录"
+                    title="查看记录"
                   >
-                    <ChevronRight className="w-4 h-4" /> 记录
+                    <ChevronRight className="w-4 h-4" />
                   </button>
                   <button
                     onClick={() => {
                       setEditUserName(u.name || "");
                       setSelectedUser(u);
                     }}
-                    className="px-3 py-1.5 bg-white text-gray-700 rounded-md border border-gray-200 flex items-center gap-1"
+                    className="w-9 h-9 bg-white text-gray-700 rounded-md border border-gray-200 flex items-center justify-center"
+                    aria-label="编辑昵称"
+                    title="编辑昵称"
                   >
-                    <Edit2 className="w-4 h-4" /> 昵称
+                    <Edit2 className="w-4 h-4" />
                   </button>
                   <button
                     onClick={async () => {
@@ -97,16 +112,18 @@ export function AdminPage() {
                         setUsers((prev) => prev.filter((x) => x.id !== u.id));
                       } catch { }
                     }}
-                    className="px-3 py-1.5 bg-red-50 text-red-600 rounded-md border border-red-200 flex items-center gap-1"
+                    className="w-9 h-9 bg-red-50 text-red-600 rounded-md border border-red-200 flex items-center justify-center"
+                    aria-label="删除用户"
+                    title="删除用户"
                   >
-                    <Trash2 className="w-4 h-4" /> 删除
+                    <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
-              </div>
+              </motion.div>
             ))}
             {filteredUsers.length === 0 && <p className="text-sm text-gray-500">暂无用户</p>}
           </div>
-        </div>
+        </motion.div>
       </div>
 
       <Dialog open={!!selectedUser} onOpenChange={(v) => !v && setSelectedUser(null)}>
@@ -119,15 +136,17 @@ export function AdminPage() {
             <div className="flex items-center gap-2">
               <Input
                 value={editUserName}
-                onChange={(e) => setEditUserName(e.target.value)}
+                onChange={(e) => setEditUserName(e.target.value.slice(0, 20))}
                 placeholder="编辑昵称"
+                maxLength={20}
               />
               <button
                 onClick={async () => {
                   if (!selectedUser) return;
                   try {
-                    await api.adminUpdateUserName(selectedUser.id, editUserName.trim());
-                    setUsers((prev) => prev.map((u) => u.id === selectedUser.id ? { ...u, name: editUserName.trim() || null } : u));
+                    const v = editUserName.trim().slice(0, 20);
+                    await api.adminUpdateUserName(selectedUser.id, v);
+                    setUsers((prev) => prev.map((u) => u.id === selectedUser.id ? { ...u, name: v || null } : u));
                   } catch { }
                 }}
                 className="px-3 py-1.5 bg-emerald-500 text-white rounded-md"
@@ -152,22 +171,32 @@ export function AdminPage() {
                           try {
                             await api.adminUpdateRecord(r.id, { description: editingDesc });
                             setRecords((prev) => prev.map((x) => x.id === r.id ? { ...x, description: editingDesc } : x));
+                            if (selectedUser) {
+                              try {
+                                const fresh = await api.adminGetUserRecords(selectedUser.id);
+                                setRecords(fresh);
+                              } catch { }
+                            }
                             setEditingRecordId(null);
                             setEditingDesc("");
                           } catch { }
                         }}
-                        className="px-3 py-1.5 bg-emerald-500 text-white rounded-md"
+                        className="w-9 h-9 bg-emerald-500 text-white rounded-md flex items-center justify-center"
+                        aria-label="保存"
+                        title="保存"
                       >
-                        保存
+                        <Check className="w-4 h-4" />
                       </button>
                       <button
                         onClick={() => {
                           setEditingRecordId(null);
                           setEditingDesc("");
                         }}
-                        className="px-3 py-1.5 bg-gray-100 text-gray-700 rounded-md"
+                        className="w-9 h-9 bg-gray-100 text-gray-700 rounded-md flex items-center justify-center"
+                        aria-label="取消"
+                        title="取消"
                       >
-                        取消
+                        <X className="w-4 h-4" />
                       </button>
                     </div>
                   ) : (
@@ -179,7 +208,9 @@ export function AdminPage() {
                         setEditingRecordId(r.id);
                         setEditingDesc(r.description || "");
                       }}
-                      className="px-3 py-1.5 bg-white text-gray-700 rounded-md border border-gray-200 flex items-center gap-1"
+                      className="px-3 h-9 bg-white text-gray-700 rounded-md border border-gray-200 flex items-center gap-1"
+                      aria-label="编辑"
+                      title="编辑"
                     >
                       <Edit2 className="w-4 h-4" /> 编辑
                     </button>
@@ -189,9 +220,31 @@ export function AdminPage() {
                         try {
                           await api.adminDeleteRecord(r.id);
                           setRecords((prev) => prev.filter((x) => x.id !== r.id));
+                          setUsers((prev) =>
+                            prev.map((u) =>
+                              u.id === (selectedUser?.id || "")
+                                ? {
+                                  ...u,
+                                  totalCheckins: Math.max(0, u.totalCheckins - 1),
+                                  totalPoints: Math.max(0, u.totalPoints - r.points),
+                                }
+                                : u
+                            )
+                          );
+                          setSelectedUser((prev) =>
+                            prev
+                              ? {
+                                ...prev,
+                                totalCheckins: Math.max(0, prev.totalCheckins - 1),
+                                totalPoints: Math.max(0, prev.totalPoints - r.points),
+                              }
+                              : prev
+                          );
                         } catch { }
                       }}
-                      className="px-3 py-1.5 bg-red-50 text-red-600 rounded-md border border-red-200 flex items-center gap-1"
+                      className="px-3 h-9 bg-red-50 text-red-600 rounded-md border border-red-200 flex items-center gap-1"
+                      aria-label="删除"
+                      title="删除"
                     >
                       <Trash2 className="w-4 h-4" /> 删除
                     </button>

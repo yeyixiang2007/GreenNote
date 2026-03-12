@@ -1,7 +1,7 @@
 FROM node:20-alpine AS builder
 WORKDIR /app
 COPY . .
-RUN corepack enable && pnpm install --filter "@ditan/backend..." && pnpm -C apps/backend prisma:generate && pnpm -C apps/backend build
+RUN corepack enable && pnpm install --filter "@greennote/backend..." && pnpm -C apps/backend prisma:generate && pnpm -C apps/backend build
 
 FROM node:20-alpine AS runner
 WORKDIR /app

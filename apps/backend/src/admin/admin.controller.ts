@@ -1,10 +1,10 @@
 import { Body, Controller, Delete, Get, Param, Put, Query, Req, UseGuards } from '@nestjs/common'
 import { PrismaService } from '../prisma/prisma.service'
 import { JwtAuthGuard } from '../auth/jwt.guard'
-import { IsOptional, IsString } from 'class-validator'
+import { IsOptional, IsString, MaxLength } from 'class-validator'
 
 class UpdateUserNameDto {
-    @IsString() name!: string
+    @IsString() @MaxLength(20) name!: string
 }
 
 class UpdateRecordAdminDto {
